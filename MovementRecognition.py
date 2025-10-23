@@ -18,10 +18,10 @@ prev_y_right = None
 swipe_threshold = 50  # Minimum movement in pixels to detect a swipe
 
 # Load sounds for gestures and swipe actions
-swipe_right_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_right.mp3')
-swipe_left_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_left.mp3')
-swipe_up_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_up.mp3')
-swipe_down_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_down.mp3')
+swipe_right_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_right.mp3')
+swipe_left_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_left.mp3')
+swipe_up_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_up.mp3')
+swipe_down_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_down.mp3')
 
 # Pinch gesture detection parameters
 pinch_threshold = 30  # Distance threshold for pinch gesture
