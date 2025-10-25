@@ -3,65 +3,51 @@ import mediapipe as mp
 import numpy as np
 import pygame
 
-# Initialize Pygame mixer for sound
 pygame.mixer.init()
-
-# Set up MediaPipe hands detection
 mp_hands = mp.solutions.hands
 mp_draw = mp.solutions.drawing_utils
 cap = cv2.VideoCapture(0)
 hands = mp_hands.Hands(min_detection_confidence=0.7, min_tracking_confidence=0.7)
-
-# Previous hand positions for swipe detection
 prev_x_right = None
 prev_y_right = None
-swipe_threshold = 50  # Minimum movement in pixels to detect a swipe
+swipe_threshold = 50
 
-# Load sounds for gestures and swipe actions
-swipe_right_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_right.mp3')
-swipe_left_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_left.mp3')
-swipe_up_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_up.mp3')
-swipe_down_sound = pygame.mixer.Sound('C:/Users/hbeci/PycharmProjects/Thesis/swipe_down.mp3')
+swipe_right_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_right.mp3')
+swipe_left_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_left.mp3')
+swipe_up_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_up.mp3')
+swipe_down_sound = pygame.mixer.Sound('D:\Coding\Thesis\swipe_down.mp3')
 
-# Pinch gesture detection parameters
-pinch_threshold = 30  # Distance threshold for pinch gesture
-distance_threshold = 0.05  # Minimum change in distance to trigger spiral actions
-previous_distance = None  # To track the distance between hands in the previous frame
-
+pinch_threshold = 30
+distance_threshold = 0.05
+previous_distance = None
 
 def check_pinch(hand_landmarks):
-    # Pinch is detected when the thumb tip and middle finger tip are very close
-    thumb_tip = hand_landmarks.landmark[4]  # Thumb tip
-    middle_tip = hand_landmarks.landmark[12]  # Middle finger tip
+    thumb_tip = hand_landmarks.landmark[4]
+    middle_tip = hand_landmarks.landmark[12]
 
-    # Calculate Euclidean distance between thumb and middle finger tips
     distance = np.linalg.norm(np.array([thumb_tip.x, thumb_tip.y]) - np.array([middle_tip.x, middle_tip.y]))
-
-    # Check if both fingers are sufficiently close (x, y axes) and distance is below threshold
     if distance < pinch_threshold and abs(thumb_tip.y - middle_tip.y) < 0.05:
         return True
     return False
 
 
 def get_hand_center(hand_landmarks):
-    # Calculate the center of the hand by averaging the x and y coordinates of all landmarks
     x_coords = [lm.x for lm in hand_landmarks.landmark]
     y_coords = [lm.y for lm in hand_landmarks.landmark]
     return np.mean(x_coords), np.mean(y_coords)
 
 
 def calculate_hand_distance(hand_landmarks_1, hand_landmarks_2):
-    # Calculate the distance between the centers of two hands
     x1, y1 = get_hand_center(hand_landmarks_1)
     x2, y2 = get_hand_center(hand_landmarks_2)
-    return np.linalg.norm([x1 - x2, y1 - y2])  # Euclidean distance between hand centers
+    return np.linalg.norm([x1 - x2, y1 - y2])
 
 
 def recognize_gesture(hand_landmarks, hand_label):
     fingers = []
-    tips = [4, 8, 12, 16, 20]  # Thumb, Index, Middle, Ring, Pinky
+    tips = [4, 8, 12, 16, 20]
 
-    for i in range(1, 5):  # Skip thumb for now
+    for i in range(1, 5):
         if hand_landmarks.landmark[tips[i]].y < hand_landmarks.landmark[tips[i] - 2].y:
             fingers.append(1)
         else:
@@ -70,13 +56,10 @@ def recognize_gesture(hand_landmarks, hand_label):
     thumb = hand_landmarks.landmark[tips[0]].x < hand_landmarks.landmark[tips[0] - 1].x
 
     if sum(fingers) == 0:
-        # fist_sound.play()
         return "Fist"
     elif sum(fingers) == 4:
-        # palm_sound.play()
         return "Palm"
     elif fingers[0] == 1 and fingers[1] == 1 and fingers[2] == 0 and fingers[3] == 0:
-        # peace_sound.play()
         return "Peace"
 
 
@@ -85,7 +68,7 @@ while cap.isOpened():
     if not ret:
         break
 
-    frame = cv2.flip(frame, 1)  # Flip horizontally for better user experience
+    frame = cv2.flip(frame, 1)
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     result = hands.process(rgb_frame)
 
@@ -101,22 +84,20 @@ while cap.isOpened():
 
             x_coords = [lm.x for lm in hand_landmarks.landmark]
             y_coords = [lm.y for lm in hand_landmarks.landmark]
-            hand_x = np.mean(x_coords) * frame.shape[1]  # Convert to pixel coordinates
-            hand_y = np.mean(y_coords) * frame.shape[0]  # Convert to pixel coordinates
+            hand_x = np.mean(x_coords) * frame.shape[1]
+            hand_y = np.mean(y_coords) * frame.shape[0]
 
-            if hand_label == "Left":  # Gesture recognition for left hand
+            if hand_label == "Left":
                 left_hand_landmarks = hand_landmarks
                 left_hand_pinch = check_pinch(left_hand_landmarks)
                 if not left_hand_pinch:
                     gesture = recognize_gesture(hand_landmarks, hand_label)
                     cv2.putText(frame, f"Left Hand: {gesture}", (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-                    # print("Left Hand Gesture Detected:", gesture)
 
-            elif hand_label == "Right":  # Swipe detection for right hand
+            elif hand_label == "Right":
                 right_hand_landmarks = hand_landmarks
                 right_hand_pinch = check_pinch(right_hand_landmarks)
                 if not right_hand_pinch:
-                    # Swipe detection for right hand
                     if prev_x_right is not None and prev_y_right is not None:
                         movement_x = hand_x - prev_x_right
                         movement_y = hand_y - prev_y_right
@@ -127,7 +108,6 @@ while cap.isOpened():
                         elif movement_x < -swipe_threshold:
                             print("Right Hand Swipe Left Detected")
                             swipe_left_sound.play()
-
                         if movement_y > swipe_threshold:
                             print("Right Hand Swipe Down Detected")
                             swipe_down_sound.play()
@@ -140,11 +120,10 @@ while cap.isOpened():
 
     if left_hand_landmarks and right_hand_landmarks:
         if left_hand_pinch and right_hand_pinch:
-            # Both hands are pinched, calculate distance and check for spiral action
             current_distance = calculate_hand_distance(left_hand_landmarks, right_hand_landmarks)
             if previous_distance is not None:
                 distance_change = abs(current_distance - previous_distance)
-                if distance_change > distance_threshold:  # Significant movement detected
+                if distance_change > distance_threshold:
                     if current_distance < previous_distance:
                         print("Making a Left Spiral!")
                     elif current_distance > previous_distance:
